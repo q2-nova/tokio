@@ -216,7 +216,8 @@ impl Driver {
 
         assert!(!handle.is_shutdown());
 
-        let next_wake = lock.wheel.next_expiration_time();
+        // [q2 patch] Sleep until the earliest deadline, not the next cascade.
+        let next_wake = lock.wheel.next_wake_time();
         lock.next_wake =
             next_wake.map(|t| NonZeroU64::new(t).unwrap_or_else(|| NonZeroU64::new(1).unwrap()));
 
@@ -326,9 +327,10 @@ impl Handle {
             }
         }
 
+        // [q2 patch] Keep the promise consistent with `park_internal`.
         lock.next_wake = lock
             .wheel
-            .poll_at()
+            .next_wake_time()
             .map(|t| NonZeroU64::new(t).unwrap_or_else(|| NonZeroU64::new(1).unwrap()));
 
         drop(lock);

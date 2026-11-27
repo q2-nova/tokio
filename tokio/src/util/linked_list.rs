@@ -308,20 +308,21 @@ cfg_io_driver_impl! {
     }
 }
 
-cfg_taskdump! {
-    impl<L: Link> LinkedList<L> {
-        pub(crate) fn for_each<F>(&mut self, mut f: F)
-        where
-            F: FnMut(&L::Handle),
-        {
-            let mut next = self.head;
+// [q2 patch] Was `cfg_taskdump!` only; the time driver also walks a slot's
+// entries to find the earliest deadline (`Wheel::next_wake_time`).
+impl<L: Link> LinkedList<L> {
+    #[allow(dead_code)]
+    pub(crate) fn for_each<F>(&mut self, mut f: F)
+    where
+        F: FnMut(&L::Handle),
+    {
+        let mut next = self.head;
 
-            while let Some(curr) = next {
-                unsafe {
-                    let handle = ManuallyDrop::new(L::from_raw(curr));
-                    f(&handle);
-                    next = L::pointers(curr).as_ref().get_next();
-                }
+        while let Some(curr) = next {
+            unsafe {
+                let handle = ManuallyDrop::new(L::from_raw(curr));
+                f(&handle);
+                next = L::pointers(curr).as_ref().get_next();
             }
         }
     }
